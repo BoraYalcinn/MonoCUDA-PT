@@ -22,6 +22,8 @@ compile_commands.json
 models/*
 !models/earth.ppm
 !models/earth.jpeg
+!models/taleworlds/
+!models/taleworlds/*
 /cornell_*.png
 /render_*.png
 /*.ppm
