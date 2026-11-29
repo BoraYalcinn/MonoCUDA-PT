@@ -1946,9 +1946,10 @@ __host__ void buildTaleWorldsScene(hostScene& scene){
     const float plaqueHalfWidth = logoWidth * 0.5f + plaqueBorder;
     const float plaqueHalfHeight = logoHeight * 0.5f + plaqueBorder;
     const float frameWidth = 0.08f;
+    const float frameRecess = 0.01f;   // how far the plaque stands proud of the frame
     Material frame = make_lambertian(vec3(0.62f, 0.48f, 0.22f));
-    add_box(scene, vec3(0.f, logoCenterHeight, -4.f + plaqueHalfDepth - 0.01f),
-            vec3(plaqueHalfWidth + frameWidth, plaqueHalfHeight + frameWidth, plaqueHalfDepth), 0.f, frame);
+    add_box(scene, vec3(0.f, logoCenterHeight, -4.f + plaqueHalfDepth - frameRecess),
+            vec3(plaqueHalfWidth + frameWidth, plaqueHalfHeight + frameWidth, plaqueHalfDepth - frameRecess), 0.f, frame);
 
     Material plaque = make_conductor(vec3(0.14f, 0.12f, 0.10f), 0.25f);
     add_box(scene, vec3(0.f, logoCenterHeight, -4.f + plaqueHalfDepth),
