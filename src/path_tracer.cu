@@ -1707,15 +1707,15 @@ static void add_box(hostScene& s, vec3 center, vec3 half, float rotY, Material m
     add_quad(s, p[2], p[3], p[7], p[6], m);  // +y
 }
 
-enum class SceneChoice {Cornell, Sponza, Bunny, Dragon, LivingRoom, Sibenik, Staircase, Barcelona, Bathroom, Book, SanMiguel, VeachBidir, Cloud, Pbrt};
-static const char* sceneNames[] = {"cornell", "sponza", "bunny", "dragon", "living_room", "sibenik", "staircase", "barcelona", "bathroom", "book", "sanmiguel", "veach_bidir", "cloud", "pbrt"};
+enum class SceneChoice {Cornell, Sponza, Bunny, Dragon, LivingRoom, Sibenik, Staircase, Barcelona, Bathroom, Book, SanMiguel, VeachBidir, Cloud, Pbrt, TaleWorlds};
+static const char* sceneNames[] = {"cornell", "sponza", "bunny", "dragon", "living_room", "sibenik", "staircase", "barcelona", "bathroom", "book", "sanmiguel", "veach_bidir", "cloud", "pbrt", "taleworlds"};
 static const char* scenePbrtPaths[] = {"", "", "", "", "", "",
     "models/staircase/scene.pbrt",
     "models/pbrt-v3-scenes/barcelona-pavilion/pavilion-day.pbrt",
     "models/pbrt-v3-scenes/contemporary-bathroom/contemporary-bathroom.pbrt",
     "models/pbrt-v3-scenes/pbrt-book/book.pbrt",
     "models/pbrt-v3-scenes/sanmiguel/sanmiguel.pbrt",
-    "models/veach-bidir/scene.pbrt", "", ""};
+    "models/veach-bidir/scene.pbrt", "", "", ""};
 static const char* defaultCloudVolumePath = "models/wdas_cloud/wdas_cloud_quarter.nvdb";
 // from wdas_cloud_mitsuba_scene.xml, shipped with the data set
 static const float cloudDensityScale = 4.0f;
@@ -1734,9 +1734,10 @@ static const char* sceneDescriptions[] = {
     "San Miguel courtyard, pbrt-v3 (10.5M triangles, needs about 3 GB)",
     "Veach bidirectional test, pbrt-v3 (12k triangles, light through a door gap)",
     "Heterogeneous cloud from a NanoVDB density grid (models/wdas_cloud/wdas_cloud_quarter.nvdb, or --volume FILE.nvdb)",
-    "pbrt-v3 scene file (camera, lights and materials come from the file, pass it with --pbrt)"
+    "pbrt-v3 scene file (camera, lights and materials come from the file, pass it with --pbrt)",
+    "TaleWorlds logo on a plaque in the Cornell box (26k triangles)"
 };
-static const int sceneCount = 14;
+static const int sceneCount = 15;
 
 // == FORWARD DECLERATIONS =======================================================
 static bool loadObject(hostScene& scene,const char* filePath,Material mat,vec3 translation,float uniformScale,float rotationAroundYRadians);
@@ -1916,6 +1917,48 @@ __host__ void buildDragonScene(hostScene& scene){
         std::fprintf(stderr, "could not load models/dragon/dragon.obj\n");
         std::exit(EXIT_FAILURE);
     }
+}
+
+// The logo is an extruded SVG of the word, so it is one flat slab of letters that
+// only reads from the front. It hangs on the back wall of the Cornell box on a dark
+// plaque, which is what gives the near white letters any contrast: the wall itself is
+// 0.73 grey and the letters are 0.95, so against the bare wall they would disappear.
+// The ceiling light sits forward of the back wall, so it already reaches the letter
+// faces at about 45 degrees and the scene needs no second light.
+__host__ void buildTaleWorldsScene(hostScene& scene){
+    buildCornellRoom(scene);
+
+    // the model measures 4.238839 x 1.172295 x 0.241021 and loadObject scales its
+    // largest side to the number it is given, so this sets the width of the word
+    const float logoWidth = 3.0f;
+    const float logoHeight = logoWidth * (1.172295f / 4.238839f);
+    const float logoDepth = logoWidth * (0.241021f / 4.238839f);
+    const float logoBottom = 1.75f;
+    const float logoCenterHeight = logoBottom + logoHeight * 0.5f;
+    const float plaqueBorder = 0.3f;
+    const float plaqueHalfDepth = 0.08f;
+    const float plaqueFront = -4.f + 2.f * plaqueHalfDepth;
+
+    // a dark, rough metal plaque flush against the back wall, with an even border
+    // around the word; rough rather than polished so its highlight stays soft
+    Material plaque = make_conductor(vec3(0.13f, 0.13f, 0.15f), 0.2f);
+    add_box(scene, vec3(0.f, logoCenterHeight, -4.f + plaqueHalfDepth),
+            vec3(logoWidth * 0.5f + plaqueBorder, logoHeight * 0.5f + plaqueBorder, plaqueHalfDepth), 0.f, plaque);
+
+    // The letters stand off the plaque by about their own depth, so the ceiling
+    // light throws their extrusion onto it as a drop shadow.
+    const float logoStandoff = logoDepth;
+    const float logoDepthPosition = plaqueFront + logoStandoff + logoDepth * 0.5f;
+    Material logoFallback = make_lambertian(vec3(0.89f, 1.f, 1.f));
+    if (!loadObject(scene, "models/taleworlds/TaleWorlds.obj", logoFallback, vec3(0.f, logoBottom, logoDepthPosition), logoWidth, 0.f)){
+        std::fprintf(stderr, "could not load models/taleworlds/TaleWorlds.obj\n");
+        std::exit(EXIT_FAILURE);
+    }
+
+    // the floor stays the classic Cornell box: a mirror and a glass sphere low
+    // enough that neither covers the plaque, both of them repeating the word
+    scene.spheres.push_back(sphere(vec3(-1.15f, 0.62f, -2.60f), 0.62f, make_conductor(vec3(0.92f, 0.90f, 0.86f), 0.f)));
+    scene.spheres.push_back(sphere(vec3( 1.15f, 0.55f, -2.35f), 0.55f, make_dielectric(1.5f)));
 }
 
 __host__ void buildSibenikScene(hostScene& scene){
@@ -2492,6 +2535,7 @@ __host__ hostScene setup_scene(SceneChoice sceneChoice){
         case SceneChoice::Sibenik:    buildSibenikScene(scene);    break;
         case SceneChoice::Dragon:     buildDragonScene(scene);     break;
         case SceneChoice::Cloud:      buildCloudScene(scene);      break;
+        case SceneChoice::TaleWorlds: buildTaleWorldsScene(scene); break;
         case SceneChoice::Staircase:
         case SceneChoice::Barcelona:
         case SceneChoice::Bathroom:
@@ -4144,6 +4188,14 @@ int main(int argc,char** argv) {
         cam.look_at = vec3(15.f, 9.f, 0.f);
         cam.vfov = 60.f;
         cam.focus_distance = 20.f;
+    }
+    if (sceneChoice == SceneChoice::TaleWorlds){
+        // a little tighter than the cornell default, so the plaque fills the back
+        // wall, while the ceiling and the two side walls still frame it
+        cam.look_from = vec3(0.f, 2.f, 5.5f);
+        cam.look_at = vec3(0.f, 2.f, -3.62f);
+        cam.vfov = 36.f;
+        cam.focus_distance = 9.12f;
     }
     if (sceneChoice == SceneChoice::Cloud && g_volumeDeviceGrid){
         // the reference sensor and the constant sky emitter, from the Mitsuba scene
