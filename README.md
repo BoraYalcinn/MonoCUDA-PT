@@ -49,7 +49,7 @@ The render is written to `render_megakernel.png` or `render_wavefront.png` in th
 |---|---|
 | `--wavefront` | Use the wavefront path tracer instead of the single kernel. |
 | `--persistent` | Persistent-threads extend kernel (only together with `--wavefront`). |
-| `--scene NAME` | `cornell` (default), `sponza`, `bunny`, `dragon`, `living_room`, `sibenik`, `staircase`, `barcelona`, `bathroom`, `book`, `sanmiguel`, `veach_bidir`. An unknown name is reported instead of silently falling back. |
+| `--scene NAME` | `cornell` (default), `sponza`, `bunny`, `dragon`, `living_room`, `sibenik`, `staircase`, `barcelona`, `bathroom`, `book`, `sanmiguel`, `veach_bidir`, `cloud`, `taleworlds`. An unknown name is reported instead of silently falling back. |
 | `--pbrt FILE` | Load any pbrt-v3 scene file. |
 | `--spp N` | Samples per pixel. |
 | `--tonemap none\|reinhard\|aces` | Tone mapping operator (default `none`). |
@@ -63,14 +63,14 @@ Started without arguments in a terminal, the program shows a small interactive m
 
 ### Models
 
-The models are not part of the repository, apart from `models/earth.ppm`, the texture of the Cornell box's Earth sphere.
+The models are not part of the repository, apart from `models/earth.ppm`, the texture of the Cornell box's Earth sphere, and `models/taleworlds/`, which no archive hosts.
 
 - **OBJ scenes:** download the OBJ versions from the McGuire Computer Graphics Archive (https://casual-effects.com/data/), respect the `copyright.txt` files that come with them, and extract them so that `models/sponza/sponza.obj`, `models/bunny/bunny.obj`, `models/dragon/dragon.obj`, `models/living_room/living_room.obj` and `models/sibenik/sibenik.obj` exist.
 - **pbrt scenes:** Barcelona, the bathroom, the book and San Miguel expect `models/pbrt-v3-scenes/<scene>/` from the pbrt-v3 scene bundle (https://pbrt.org/scenes-v3); the staircase and the Veach test expect `models/staircase/` and `models/veach-bidir/` from Benedikt Bitterli's pbrt-v3 downloads (https://benedikt-bitterli.me/resources/).
 
 The OBJ loader reads `v`, `vt`, `vn` and `f` (negative indices, polygon fans) and the `.mtl` next to each model (`newmtl`, `Kd`, `map_Kd`, `Ke`; other keywords are ignored). A material with a non-zero `Ke` becomes an area light, which is how the living room is lit through its window panels. A `usemtl` name the `.mtl` does not define falls back to the only material in the file when there is just one, otherwise to the scene's fallback material, and the console says so either way. The console also reports `N materials, M textures loaded, K materials with a missing texture`; a material with a missing texture falls back to its `Kd` color. Image textures are decoded with `stb_image` (PNG, JPG, BMP, TGA, PPM).
 
-Scene notes: the bunny and the dragon are placed inside the Cornell box; Sponza gets a sun and a blue sky quad above its atrium when no environment map is given; Sibenik is lit through its window glass (set `Ke` on the `staklo` materials of its `.mtl`, the archive version ships them black). With `--env`, Sponza drops its own sky and sun quads; scenes whose lights come from their `.mtl` keep them. Alpha-masked parts of Sponza (leaves, chains, plants) are not supported and render as solid quads.
+Scene notes: the bunny, the dragon and the TaleWorlds plaque are placed inside the Cornell box; Sponza gets a sun and a blue sky quad above its atrium when no environment map is given; Sibenik is lit through its window glass (set `Ke` on the `staklo` materials of its `.mtl`, the archive version ships them black). With `--env`, Sponza drops its own sky and sun quads; scenes whose lights come from their `.mtl` keep them. Alpha-masked parts of Sponza (leaves, chains, plants) are not supported and render as solid quads.
 
 ### pbrt-v3 import
 
@@ -91,7 +91,7 @@ once after the last sample. `scripts/hdr2pfm.py` still converts `.hdr` to `.pfm`
 
 ## Gallery
 
-The thirteen selectable scenes, each rendered at 5000 samples per pixel with Reinhard tone mapping. The scenes built in code render at 600x600; the pbrt scenes take their film resolution from their own `.pbrt` file, and the cloud uses the 333x180 of the reference scene shipped with the data set. The full-size PNGs are in `docs/gallery/`.
+The fourteen selectable scenes, each rendered at 5000 samples per pixel with Reinhard tone mapping. The scenes built in code render at 600x600; the pbrt scenes take their film resolution from their own `.pbrt` file, and the cloud uses the 333x180 of the reference scene shipped with the data set. The full-size PNGs are in `docs/gallery/`.
 
 | | |
 |---|---|
@@ -101,7 +101,7 @@ The thirteen selectable scenes, each rendered at 5000 samples per pixel with Rei
 | <img src="docs/gallery/Scene7_Staircase_Reinhard_5000spp.png" width="420"><br>**`staircase`**: Bitterli's pbrt-v3 staircase, 720x1280. | <img src="docs/gallery/Scene8_Barcelona_Reinhard_5000spp.png" width="420"><br>**`barcelona`**: the pavilion, 1600x850; the architecture only (130k triangles). |
 | <img src="docs/gallery/Scene9_Bathroom_Reinhard_5000spp.png" width="420"><br>**`bathroom`**: the contemporary bathroom, 400x400. | <img src="docs/gallery/Scene10_Book_Reinhard_5000spp.png" width="420"><br>**`book`**: the pbrt book cover scene, 1280x720. |
 | <img src="docs/gallery/Scene11_Sanmiguel_Reinhard_5000spp.png" width="420"><br>**`sanmiguel`**: the San Miguel courtyard, 726x1600. | <img src="docs/gallery/Scene12_Lamps_Reinhard_5000spp.png" width="420"><br>**`veach_bidir`**: the Veach bidirectional test room, 1024x1024 (the file is named `Scene12_Lamps`). |
-| <img src="docs/gallery/Scene13_Cloud_Reinhard_5000spp.png" width="420"><br>**`cloud`**: the Walt Disney Animation Studios cloud, a heterogeneous NanoVDB density grid traced with delta and ratio tracking. Camera, lights, density scale and the 0.877 phase asymmetry come from the reference scene in the data set. | |
+| <img src="docs/gallery/Scene13_Cloud_Reinhard_5000spp.png" width="420"><br>**`cloud`**: the Walt Disney Animation Studios cloud, a heterogeneous NanoVDB density grid traced with delta and ratio tracking. Camera, lights, density scale and the 0.877 phase asymmetry come from the reference scene in the data set. | <img src="docs/gallery/Scene14_TaleWorlds_Reinhard_5000spp.png" width="420"><br>**`taleworlds`**: the extruded TaleWorlds logo on a brass framed plaque on the back wall of the Cornell box, its relief dropped onto the plaque by the ceiling light. |
 
 The point and spot lights of the pbrt scenes are emulated with small emitters and their `distant` lights with a bright quad far away, so the lighting of the staircase, the bathroom, the book cover and San Miguel approximates what pbrt renders rather than matching it.
 
