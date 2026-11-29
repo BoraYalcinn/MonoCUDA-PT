@@ -1939,11 +1939,20 @@ __host__ void buildTaleWorldsScene(hostScene& scene){
     const float plaqueHalfDepth = 0.08f;
     const float plaqueFront = -4.f + 2.f * plaqueHalfDepth;
 
-    // a dark, rough metal plaque flush against the back wall, with an even border
-    // around the word; rough rather than polished so its highlight stays soft
-    Material plaque = make_conductor(vec3(0.13f, 0.13f, 0.15f), 0.2f);
+    // A brass frame around a dark bronze plaque, both flush against the back wall,
+    // with an even border around the word. The frame is diffuse rather than metal
+    // because a conductor facing the open end of the box only reflects the dark
+    // outside and would read as another black rectangle.
+    const float plaqueHalfWidth = logoWidth * 0.5f + plaqueBorder;
+    const float plaqueHalfHeight = logoHeight * 0.5f + plaqueBorder;
+    const float frameWidth = 0.08f;
+    Material frame = make_lambertian(vec3(0.62f, 0.48f, 0.22f));
+    add_box(scene, vec3(0.f, logoCenterHeight, -4.f + plaqueHalfDepth - 0.01f),
+            vec3(plaqueHalfWidth + frameWidth, plaqueHalfHeight + frameWidth, plaqueHalfDepth), 0.f, frame);
+
+    Material plaque = make_conductor(vec3(0.14f, 0.12f, 0.10f), 0.25f);
     add_box(scene, vec3(0.f, logoCenterHeight, -4.f + plaqueHalfDepth),
-            vec3(logoWidth * 0.5f + plaqueBorder, logoHeight * 0.5f + plaqueBorder, plaqueHalfDepth), 0.f, plaque);
+            vec3(plaqueHalfWidth, plaqueHalfHeight, plaqueHalfDepth), 0.f, plaque);
 
     // The letters stand off the plaque by about their own depth, so the ceiling
     // light throws their extrusion onto it as a drop shadow.
